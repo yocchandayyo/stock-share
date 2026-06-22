@@ -16,6 +16,18 @@ const CATEGORIES = [
 ];
 const catOf = (id) => CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
 
+// ===== 既定の Firebase 設定 =====
+// ユーザーの既存プロジェクト(fruit-parfait-game)を流用。
+// ウェブ設定は秘密情報ではなく、クライアント埋め込み前提（セキュリティはFirestoreルールで担保）。
+const DEFAULT_CONFIG = {
+  apiKey: "AIzaSyD7tRAnkuISCWxnS9kgJnyZnWYLxRJ_fWk",
+  authDomain: "fruit-parfait-game.firebaseapp.com",
+  projectId: "fruit-parfait-game",
+  storageBucket: "fruit-parfait-game.firebasestorage.app",
+  messagingSenderId: "199124687340",
+  appId: "1:199124687340:web:b9c7ebabad5b8306c788c9"
+};
+
 // ===== 状態 =====
 const LS_CFG = "nokoris.cfg";
 const LS_ROOM = "nokoris.room";
@@ -46,18 +58,31 @@ function init() {
   const savedRoom = localStorage.getItem(LS_ROOM);
   bindGlobalUI();
 
-  if (cfg && savedRoom) {
+  // 設定は「保存済み > 既定(DEFAULT_CONFIG)」の順で採用
+  const effectiveCfg = cfg ? safeJson(cfg) : DEFAULT_CONFIG;
+
+  if (effectiveCfg && savedRoom) {
     try {
-      connectFirebase(JSON.parse(cfg));
+      connectFirebase(effectiveCfg);
       startRoom(savedRoom);
       return;
     } catch (e) {
       console.error(e);
     }
   }
-  // 設定が無ければセットアップへ
-  if (cfg) { showSetupStep2(); }
+
+  // ルーム未設定 → あいことば入力へ。既定設定があるのでFirebaseは先に接続しておく
+  try {
+    if (effectiveCfg) connectFirebase(effectiveCfg);
+    showSetupStep2();
+  } catch (e) {
+    console.error(e);
+  }
   show($("setup"));
+}
+
+function safeJson(s) {
+  try { return JSON.parse(s); } catch (_) { return null; }
 }
 
 // ===== Firebase 接続 =====
@@ -105,6 +130,10 @@ function bindGlobalUI() {
   // --- ガイド ---
   $("showGuide").onclick = (e) => { e.preventDefault(); show($("guide")); };
   $("closeGuide").onclick = () => hide($("guide"));
+
+  // --- 既定/手動 Firebase の切替 ---
+  $("useOwnFb").onclick = (e) => { e.preventDefault(); hide($("setupStep2")); show($("setupStep1")); };
+  $("backToRoom").onclick = (e) => { e.preventDefault(); showSetupStep2(); };
 
   // --- 設定保存 ---
   $("saveCfg").onclick = () => {

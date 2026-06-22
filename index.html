@@ -17,10 +17,10 @@
       <h1>のこリス</h1>
       <p class="setup-sub">2人で在庫をシェアする最初の設定</p>
 
-      <div id="setupStep1">
-        <h2>1. Firebase を接続</h2>
+      <div id="setupStep1" class="hidden">
+        <h2>Firebase を接続</h2>
         <p class="hint">
-          初回だけ必要な設定です。手順は
+          別のFirebaseプロジェクトを使う場合の設定です。手順は
           <a href="#" id="showGuide">こちらのガイド</a>を見てね。
           コピーした設定（firebaseConfig）を下に貼り付けてください。
         </p>
@@ -32,17 +32,21 @@
 }'></textarea>
         <button id="saveCfg" class="btn-primary">この設定で接続する</button>
         <p id="cfgError" class="error hidden"></p>
+        <p class="hint" style="text-align:center"><a href="#" id="backToRoom">← 戻る</a></p>
       </div>
 
-      <div id="setupStep2" class="hidden">
-        <h2>2. 2人の「あいことば」を決める</h2>
+      <div id="setupStep2">
+        <p class="connected">✅ クラウドに接続済み</p>
+        <h2>2人の「あいことば」を決める</h2>
         <p class="hint">
           同じ「あいことば（ルームコード）」を2人とも入力すると、
           同じ在庫を共有できます。好きな言葉でOK（例: <code>tanaka-home</code>）。
+          推測されにくい言葉にしてね。
         </p>
-        <input id="roomInput" type="text" placeholder="例: futari-room" autocapitalize="off" autocomplete="off" />
+        <input id="roomInput" type="text" placeholder="例: futari-room-2026" autocapitalize="off" autocomplete="off" />
         <button id="saveRoom" class="btn-primary">このルームで始める</button>
         <p id="roomError" class="error hidden"></p>
+        <p class="hint" style="text-align:center"><a href="#" id="useOwnFb">別のFirebaseプロジェクトを使う</a></p>
       </div>
     </div>
   </div>

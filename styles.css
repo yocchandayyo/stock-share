@@ -81,6 +81,16 @@ input, select, textarea { font-family: inherit; }
 }
 #cfgInput:focus, #roomInput:focus { outline: none; border-color: var(--green); }
 .error { color: var(--red); font-size: 13px; margin: 6px 0 0; }
+.connected {
+  background: #ecfdf5;
+  color: var(--green-d);
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  padding: 8px;
+  border-radius: 10px;
+  margin: 0 0 14px;
+}
 
 /* ===== Buttons ===== */
 .btn-primary {
