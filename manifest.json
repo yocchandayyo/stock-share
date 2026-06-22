@@ -1,0 +1,18 @@
+{
+  "name": "のこリス｜2人の在庫シェア",
+  "short_name": "のこリス",
+  "description": "同棲カップルの日用品在庫を2人でリアルタイム共有",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2310b981'/><text x='50' y='72' font-size='62' text-anchor='middle'>📦</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

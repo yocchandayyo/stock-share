@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#10b981" />
+  <title>のこリス｜2人の在庫シェア</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ===== 初期設定画面 ===== -->
+  <div id="setup" class="setup hidden">
+    <div class="setup-card">
+      <div class="setup-logo">📦</div>
+      <h1>のこリス</h1>
+      <p class="setup-sub">2人で在庫をシェアする最初の設定</p>
+
+      <div id="setupStep1">
+        <h2>1. Firebase を接続</h2>
+        <p class="hint">
+          初回だけ必要な設定です。手順は
+          <a href="#" id="showGuide">こちらのガイド</a>を見てね。
+          コピーした設定（firebaseConfig）を下に貼り付けてください。
+        </p>
+        <textarea id="cfgInput" placeholder='{
+  "apiKey": "...",
+  "authDomain": "....firebaseapp.com",
+  "projectId": "...",
+  ...
+}'></textarea>
+        <button id="saveCfg" class="btn-primary">この設定で接続する</button>
+        <p id="cfgError" class="error hidden"></p>
+      </div>
+
+      <div id="setupStep2" class="hidden">
+        <h2>2. 2人の「あいことば」を決める</h2>
+        <p class="hint">
+          同じ「あいことば（ルームコード）」を2人とも入力すると、
+          同じ在庫を共有できます。好きな言葉でOK（例: <code>tanaka-home</code>）。
+        </p>
+        <input id="roomInput" type="text" placeholder="例: futari-room" autocapitalize="off" autocomplete="off" />
+        <button id="saveRoom" class="btn-primary">このルームで始める</button>
+        <p id="roomError" class="error hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ガイドモーダル ===== -->
+  <div id="guide" class="modal hidden">
+    <div class="modal-box guide-box">
+      <h2>Firebase 接続ガイド 🔧</h2>
+      <ol class="guide-list">
+        <li><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase コンソール</a>を開き、Googleでログイン。</li>
+        <li>「プロジェクトを追加」→ 名前は何でもOK（例: nokoris）。Googleアナリティクスは「無効」でOK。</li>
+        <li>左メニュー <b>構築 → Firestore Database</b> →「データベースの作成」→ <b>本番環境モード</b>で作成。場所は <code>asia-northeast1</code> がおすすめ。</li>
+        <li>作成後、<b>ルール</b>タブを開き、中身を下記に置き換えて「公開」:
+          <pre class="code">rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}</pre>
+          <span class="warn">※ あいことばを知っている人だけが使う前提の簡易設定です。</span>
+        </li>
+        <li>左上の <b>⚙️ → プロジェクトの設定</b> → 下にスクロールして「マイアプリ」の <b>&lt;/&gt; ウェブ</b>アイコンをクリック。</li>
+        <li>アプリ名を入れて登録 → 表示される <code>const firebaseConfig = {...}</code> の <b>{...} の中身</b>をコピー。</li>
+        <li>このアプリの設定画面に貼り付けて「接続する」を押す！</li>
+      </ol>
+      <button id="closeGuide" class="btn-primary">閉じる</button>
+    </div>
+  </div>
+
+  <!-- ===== メイン画面 ===== -->
+  <div id="app" class="app hidden">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">📦 のこリス</div>
+        <div class="header-actions">
+          <span id="syncBadge" class="sync-badge">●</span>
+          <button id="openSettings" class="icon-btn" aria-label="設定">⚙️</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="stock">在庫一覧</button>
+        <button class="tab" data-tab="shop">買い物リスト <span id="shopCount" class="badge-num hidden">0</span></button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- 在庫一覧 -->
+      <section id="tab-stock" class="tab-panel">
+        <div class="filter-row" id="catFilters"></div>
+        <div id="stockList" class="list"></div>
+        <div id="emptyStock" class="empty hidden">
+          <div class="empty-emoji">🗒️</div>
+          <p>まだ在庫が登録されていません</p>
+          <p class="empty-sub">右下の ＋ ボタンから追加してね</p>
+        </div>
+      </section>
+
+      <!-- 買い物リスト -->
+      <section id="tab-shop" class="tab-panel hidden">
+        <div id="shopList" class="list"></div>
+        <div id="emptyShop" class="empty hidden">
+          <div class="empty-emoji">🛒</div>
+          <p>買い足すものはありません</p>
+          <p class="empty-sub">在庫が「のこり少ない」になると<br>ここに自動で表示されます</p>
+        </div>
+      </section>
+    </main>
+
+    <button id="fab" class="fab" aria-label="追加">＋</button>
+  </div>
+
+  <!-- ===== 追加/編集モーダル ===== -->
+  <div id="itemModal" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="modalTitle">在庫を追加</h2>
+      <label class="field">
+        <span>名前</span>
+        <input id="fName" type="text" placeholder="例: トイレットペーパー" />
+      </label>
+      <label class="field">
+        <span>カテゴリ</span>
+        <select id="fCat"></select>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>いまの数</span>
+          <input id="fQty" type="number" min="0" step="1" value="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>単位</span>
+          <input id="fUnit" type="text" placeholder="個 / ロール / 本" value="個" />
+        </label>
+      </div>
+      <label class="field">
+        <span>のこり少ない…の基準（この数以下でアラート）</span>
+        <input id="fThreshold" type="number" min="0" step="1" value="1" inputmode="numeric" />
+      </label>
+      <label class="field">
+        <span>メモ（任意）</span>
+        <input id="fNote" type="text" placeholder="例: いつものドラッグストアで" />
+      </label>
+      <div class="modal-actions">
+        <button id="deleteItem" class="btn-danger hidden">削除</button>
+        <div class="spacer"></div>
+        <button id="cancelItem" class="btn-ghost">キャンセル</button>
+        <button id="saveItem" class="btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 設定モーダル ===== -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-box">
+      <h2>設定</h2>
+      <div class="settings-block">
+        <span class="settings-label">いまのルーム（あいことば）</span>
+        <div class="room-display"><code id="curRoom"></code></div>
+        <p class="hint">パートナーにこのあいことばを伝えて、同じものを入力してもらえば共有できます。</p>
+      </div>
+      <div class="settings-block">
+        <button id="switchRoom" class="btn-ghost">別のルームに切り替え</button>
+        <button id="resetAll" class="btn-danger-ghost">この端末の接続をリセット</button>
+      </div>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button id="closeSettings" class="btn-primary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
